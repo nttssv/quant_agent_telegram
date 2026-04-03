@@ -60,11 +60,9 @@ def generate_kline_image(kline_data) -> dict:
         bbox_inches="tight",
         pad_inches=0.1,
     )
-    plt.close(fig)
-    # ---------- Encode to base64 -----------------
     buf = io.BytesIO()
     fig.savefig(buf, format="png", dpi=600, bbox_inches="tight", pad_inches=0.1)
-    plt.close(fig)  # release memory
+    plt.close(fig)
 
     buf.seek(0)
     img_b64 = base64.b64encode(buf.read()).decode("utf-8")
@@ -140,19 +138,13 @@ def generate_trend_image(kline_data) -> dict:
 
     axlist[0].set_ylabel("Price", fontweight="normal")
     axlist[0].set_xlabel("Datetime", fontweight="normal")
+    axlist[0].legend(loc="upper left")
 
-    # save fig locally
     fig.savefig(
         "trend_graph.png", format="png", dpi=600, bbox_inches="tight", pad_inches=0.1
     )
-    plt.close(fig)
-
-    # Add legend manually
-    axlist[0].legend(loc="upper left")
-
-    # Save to base64
     buf = io.BytesIO()
-    fig.savefig(buf, format="png")
+    fig.savefig(buf, format="png", dpi=600, bbox_inches="tight", pad_inches=0.1)
     buf.seek(0)
     img_b64 = base64.b64encode(buf.read()).decode("utf-8")
     plt.close(fig)

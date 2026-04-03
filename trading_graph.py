@@ -17,6 +17,15 @@ from graph_setup import SetGraph
 from graph_util import TechnicalTools
 
 
+def _first_real_key(*candidates: str, placeholders: tuple[str, ...] = ("", "sk-", "your-openai-api-key-here")) -> str:
+    """Return the first non-placeholder key (env should be listed before config when calling)."""
+    for c in candidates:
+        s = (c or "").strip()
+        if s and s not in placeholders:
+            return s
+    return ""
+
+
 class TradingGraph:
     """
     Main orchestrator for the multi-agent trading system.
@@ -68,68 +77,42 @@ class TradingGraph:
             ValueError: If API key is missing or invalid
         """
         if provider == "openai":
-            # First check if API key is provided in config
-            api_key = self.config.get("api_key")
-            
-            # If not in config, check environment variable
-            if not api_key:
-                api_key = os.environ.get("OPENAI_API_KEY")
-            
-            # Validate the API key
+            # Prefer OPENAI_API_KEY from the environment over default_config placeholders ("sk-").
+            api_key = _first_real_key(
+                os.environ.get("OPENAI_API_KEY"),
+                self.config.get("api_key"),
+                placeholders=("", "sk-", "your-openai-api-key-here"),
+            )
             if not api_key:
                 raise ValueError(
                     "OpenAI API key not found. Please set it using one of these methods:\n"
                     "1. Set environment variable: export OPENAI_API_KEY='your-key-here'\n"
                     "2. Update the config with: config['api_key'] = 'your-key-here'\n"
-                    "3. Use the web interface to update the API key"
-                )
-            
-            if api_key == "your-openai-api-key-here" or api_key == "":
-                raise ValueError(
-                    "Please replace the placeholder API key with your actual OpenAI API key. "
-                    "You can get one from: https://platform.openai.com/api-keys"
+                    "3. Set OPENAI_API_KEY in a .env file (Docker Compose loads it)"
                 )
         elif provider == "anthropic":
-            # First check if API key is provided in config
-            api_key = self.config.get("anthropic_api_key")
-            
-            # If not in config, check environment variable
-            if not api_key:
-                api_key = os.environ.get("ANTHROPIC_API_KEY")
-            
-            # Validate the API key
+            api_key = _first_real_key(
+                os.environ.get("ANTHROPIC_API_KEY"),
+                self.config.get("anthropic_api_key"),
+                placeholders=("", "sk-"),
+            )
             if not api_key:
                 raise ValueError(
                     "Anthropic API key not found. Please set it using one of these methods:\n"
                     "1. Set environment variable: export ANTHROPIC_API_KEY='your-key-here'\n"
                     "2. Update the config with: config['anthropic_api_key'] = 'your-key-here'\n"
                 )
-            
-            if api_key == "":
-                raise ValueError(
-                    "Please provide your actual Anthropic API key. "
-                    "You can get one from: https://console.anthropic.com/"
-                )
         elif provider == "qwen":
-            # First check if API key is provided in config
-            api_key = self.config.get("qwen_api_key")
-            
-            # If not in config, check environment variable
-            if not api_key:
-                api_key = os.environ.get("DASHSCOPE_API_KEY")
-            
-            # Validate the API key
+            api_key = _first_real_key(
+                os.environ.get("DASHSCOPE_API_KEY"),
+                self.config.get("qwen_api_key"),
+                placeholders=("", "sk-"),
+            )
             if not api_key:
                 raise ValueError(
                     "Qwen API key not found. Please set it using one of these methods:\n"
                     "1. Set environment variable: export DASHSCOPE_API_KEY='your-key-here'\n"
                     "2. Update the config with: config['qwen_api_key'] = 'your-key-here'\n"
-                )
-            
-            if api_key == "":
-                raise ValueError(
-                    "Please provide your actual Qwen API key. "
-                    "You can get one from: https://dashscope.console.aliyun.com/"
                 )
         else:
             raise ValueError(f"Unsupported provider: {provider}. Must be 'openai', 'anthropic', or 'qwen'")
